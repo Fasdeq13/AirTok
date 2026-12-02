@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title">
+  <title id="title">AirTok — мод для TikTok 48.0.3</title>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1"><stop stop-color="#171027"/><stop offset="1" stop-color="#331c54"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#b775ff" stop-opacity=".45"/><stop offset="1" stop-color="#b775ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mark" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#dbb7ff"/><stop offset="1" stop-color="#9c64f1"/></linearGradient>
+    <clipPath id="frame"><rect width="1280" height="360" rx="34"/></clipPath>
+    <clipPath id="note"><path d="M75 26h23q4 0 5 5c5 18 20 30 39 33q4 1 4 5v22q0 4-5 4c-15-1-26-5-38-13v54c0 34-25 58-54 58S1 172 1 145c0-30 24-54 56-54h10v29h-10c-15 0-25 10-25 24 0 12 9 20 21 20 13 0 22-10 22-25Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="360" fill="url(#background)"/>
+    <ellipse cx="1040" cy="176" rx="430" ry="298" fill="url(#glow)"/>
+    <g fill="none" stroke="#d7a8ff" stroke-opacity=".26">
+      <ellipse cx="1010" cy="182" rx="260" ry="107" transform="rotate(-23 1010 182)"/>
+      <ellipse cx="1010" cy="182" rx="294" ry="138" transform="rotate(-23 1010 182)"/>
+      <ellipse cx="1010" cy="182" rx="334" ry="169" transform="rotate(-23 1010 182)"/>
+    </g>
+    <path d="M773 264h20m-10-10v20M1170 83h20m-10-10v20" stroke="#e9cfff" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="922" cy="58" r="3" fill="#d0a6ff"/>
+    <circle cx="1115" cy="299" r="3" fill="#d0a6ff"/>
+    <g transform="translate(902 64) scale(1.05)" clip-path="url(#note)">
+      <rect width="160" height="200" fill="url(#mark)"/>
+      <path d="M0 148c14-19 35-17 43 2 11-2 17 2 22 13 8-8 22-7 29-1 6-14 17-17 30-10 12-19 28-17 45-5v61H0Z" fill="#fff3ff"/>
+    </g>
+    <g font-family="DejaVu Sans, sans-serif">
+      <text x="76" y="156" font-size="94" font-weight="700" fill="#faf2ff">AirTok</text>
+      <text x="82" y="208" font-size="27" fill="#e1cef2">Мод для TikTok на Android</text>
+      <rect x="81" y="249" width="160" height="45" rx="22.5" fill="#b781f3" fill-opacity=".16" stroke="#ce9dff" stroke-opacity=".54"/>
+      <text x="161" y="278" text-anchor="middle" font-size="18" fill="#f3defe">TikTok 48.0.3</text>
+    </g>
+  </g>
+</svg>
