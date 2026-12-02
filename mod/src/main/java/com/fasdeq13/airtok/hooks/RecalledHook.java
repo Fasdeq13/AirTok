@@ -178,10 +178,14 @@ public final class RecalledHook {
         if (msg == null) return null;
         initFields(msg.getClass());
         try {
+            Object conversation = fConvId != null ? fConvId.get(msg) : null;
+            if (!(conversation instanceof String) || ((String) conversation).isEmpty()) return null;
             Object u = fUuid != null ? fUuid.get(msg) : null;
-            if (u != null && !u.toString().isEmpty()) return u.toString();
+            if (u instanceof String && !((String) u).isEmpty() && !"0".equals(u)) {
+                return "v3:" + conversation + ":uuid:" + u;
+            }
             Object id = fMsgId != null ? fMsgId.get(msg) : null;
-            if (id instanceof Long && ((Long) id) != 0L) return "id_" + id;
+            if (id instanceof Long && ((Long) id) > 0L) return "v3:" + conversation + ":id:" + id;
         } catch (Throwable ignored) {}
         return null;
     }
@@ -278,7 +282,7 @@ public final class RecalledHook {
     private static void markRecalled(Object msg) {
         String key = keyOf(msg);
         if (key == null) return;
-        RECALLED_KEYS.add(key);
+        if (!RECALLED_KEYS.add(key)) return;
         SavedMsg prev = getSaved(key);
         if (prev != null && !prev.recalled) {
             SavedMsg updated = new SavedMsg(prev.content, prev.contentPb, prev.msgType, true);
@@ -346,20 +350,23 @@ public final class RecalledHook {
     }
 
     public static void onBeforeSetContent(Object msg, String newVal) {
+        if (!enabled()) return;
         if (msg == null) return;
         if (newVal == null || newVal.isEmpty() || isRecallPayload(newVal)) {
-            snapshotCurrent(msg, true);
+            snapshotCurrent(msg, false);
         }
     }
 
     public static void onBeforeSetContentPB(Object msg, Object newPb) {
+        if (!enabled()) return;
         if (msg == null) return;
         if (pbToBytes(newPb) == null) {
-            snapshotCurrent(msg, true);
+            snapshotCurrent(msg, false);
         }
     }
 
     public static void onAddExt(Object msg, String k, String v) {
+        if (!enabled()) return;
         if (msg == null || k == null) return;
         if (("s:is_recalled".equals(k) || "s:recalled".equals(k))
                 && ("1".equals(v) || "true".equals(v))) {
@@ -369,6 +376,7 @@ public final class RecalledHook {
     }
 
     public static void onSetMessageStatus(Object msg, Object status) {
+        if (!enabled()) return;
         if (msg == null) return;
         if (isRecalledStatusObj(status)) {
             snapshotCurrent(msg, true);
@@ -377,6 +385,7 @@ public final class RecalledHook {
     }
 
     public static boolean onIsRecalled(Object msg, boolean orig) {
+        if (!enabled()) return orig;
         if (msg == null) return orig;
         if (orig) {
             markRecalled(msg);
@@ -392,6 +401,7 @@ public final class RecalledHook {
     }
 
     public static Object onGetMessageStatus(Object msg, Object orig) {
+        if (!enabled()) return orig;
         if (msg == null) return orig;
         boolean rec = isRecalledStatusObj(orig);
         if (rec) {
@@ -438,9 +448,13 @@ public final class RecalledHook {
     }
 
     private static void bindRow(View row, Object msg) {
-        String key = keyOf(msg);
+        Object oldKey = row.getTag(TAG_CELL_KEY);
+        if (oldKey instanceof String) {
+            BOUND_CELLS.computeIfPresent((String) oldKey, (key, ref) -> ref.get() == row ? null : ref);
+        }
+        String key = enabled() ? keyOf(msg) : null;
+        row.setTag(TAG_CELL_KEY, key);
         if (key != null) {
-            row.setTag(TAG_CELL_KEY, key);
             BOUND_CELLS.put(key, new WeakReference<>(row));
         }
         boolean recalled = isMessageRecalled(msg);
@@ -483,6 +497,7 @@ public final class RecalledHook {
     }
 
     public static boolean onIsDeleted(Object msg, boolean orig) {
+        if (!enabled()) return orig;
         if (msg == null) return orig;
         if (orig) markRecalled(msg);
         if (orig && enabled()) {
@@ -495,6 +510,7 @@ public final class RecalledHook {
 
     @SuppressWarnings("unchecked")
     public static void onRecallExt(Object msg, Object extObj) {
+        if (!enabled()) return;
         if (msg == null) return;
         initFields(msg.getClass());
         try {
@@ -518,6 +534,7 @@ public final class RecalledHook {
     }
 
     public static String onGetContent(Object msg, String orig) {
+        if (!enabled()) return orig;
         if (msg == null) return orig;
         initFields(msg.getClass());
         int type = 0;
@@ -555,6 +572,7 @@ public final class RecalledHook {
     }
 
     public static Object onGetContentPB(Object msg, Object orig) {
+        if (!enabled()) return orig;
         if (msg == null) return orig;
         initFields(msg.getClass());
         byte[] origBytes = pbToBytes(orig);

@@ -333,7 +333,7 @@ public final class Prefs {
 
     public static boolean isKeepDeleted() {
         SharedPreferences p = sp();
-        return p == null || p.getBoolean(KEY_KEEP_DELETED, true);
+        return p != null && p.getBoolean(KEY_KEEP_DELETED, false);
     }
 
     public static void setKeepDeleted(boolean v) {

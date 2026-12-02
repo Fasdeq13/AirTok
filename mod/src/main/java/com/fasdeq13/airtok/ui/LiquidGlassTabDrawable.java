@@ -44,7 +44,7 @@ public final class LiquidGlassTabDrawable extends Drawable {
     private boolean hasShaders = false;
 
     private int tabCount = 5;
-    private int activeIdx = 0;
+    private int activeIdx = -1;
     private float currentFraction = 0f;
     private float stretchFactor = 0f;
     private boolean dragging = false;
@@ -88,6 +88,7 @@ public final class LiquidGlassTabDrawable extends Drawable {
     }
 
     public void setTabMetrics(float[] centersPx, float[] widthsPx) {
+        if (java.util.Arrays.equals(tabCentersPx, centersPx) && java.util.Arrays.equals(customPillWidthsPx, widthsPx)) return;
         this.tabCentersPx = centersPx;
         this.customPillWidthsPx = widthsPx;
         invalidateSelf();
@@ -99,6 +100,12 @@ public final class LiquidGlassTabDrawable extends Drawable {
 
     public void animateToTab(int index) {
         int clamped = Math.max(0, Math.min(tabCount - 1, index));
+        if (activeIdx < 0 && !dragging) {
+            activeIdx = clamped;
+            currentFraction = clamped;
+            invalidateSelf();
+            return;
+        }
         boolean animRunning = animator != null && animator.isRunning();
         if (!dragging && !animRunning && clamped == activeIdx && Math.abs(currentFraction - clamped) < 0.005f) {
             return;
@@ -118,7 +125,7 @@ public final class LiquidGlassTabDrawable extends Drawable {
             return;
         }
         animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(240L);
+        animator.setDuration(260L);
         animator.setInterpolator(new DecelerateInterpolator(1.6f));
         animator.addUpdateListener(va -> {
             float t = (float) va.getAnimatedValue();

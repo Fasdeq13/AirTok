@@ -63,15 +63,11 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
     private static final String TAG_GLASS_BOTTOM = "airtok_glass_bottom";
     private static final int TAG_WATCHING = 0x51A70030;
     private static final int TAG_PADDED = 0x51A70031;
-    private static final int TAG_RECALLED_DIM = 0x51A70033;
-    private static final int TAG_RECALLED_GUARD = 0x51A70034;
-    private static final int TAG_RECALLED_ORIG_FLAGS = 0x51A70035;
     private static final int TAG_TEXT_WATCHER = 0x51A70036;
     private static final int TAG_HIDDEN_TT_TIME = 0x51A70037;
     private static final int TAG_WAVE_WATCH = 0x51A70038;
     private static final int TAG_WIN_HOOK = 0x51A70039;
     private static final int TAG_RECALLED_ROW = 0x51A7003A;
-    private static final int TAG_RECALLED_WATCH = 0x51A7003B;
     private static final int TAG_AI_WATCH = 0x51A7003C;
     private static final String TAG_RECALLED_BADGE = "airtok_recalled_badge";
 
@@ -125,18 +121,7 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
     public static void onBindChatCell(View row, boolean recalled) {
         if (row == null) return;
         applyRecalledCellState(row, recalled);
-        row.post(() -> {
-            if (Boolean.TRUE.equals(row.getTag(TAG_RECALLED_ROW)) == recalled) {
-                applyRecalledCellState(row, recalled);
-            }
-        });
-        if (recalled) {
-            row.postDelayed(() -> {
-                if (Boolean.TRUE.equals(row.getTag(TAG_RECALLED_ROW))) {
-                    applyRecalledCellState(row, true);
-                }
-            }, 80L);
-        }
+
     }
 
     private final ViewGroup.OnHierarchyChangeListener hierarchyListener =
@@ -389,7 +374,6 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
             TextView tv = (TextView) v;
             NamesHook.decorateIfSpecial(tv);
             attachUnifiedTextWatcher(tv);
-            handleDeletedMessageView(tv);
             handleTikTokTimestamp(tv);
         } else if (v instanceof SeekBar) {
             if (Prefs.isWaveSeekbar() && isVideoPlayerSeekBar(v)) {
@@ -441,8 +425,7 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override
             public void afterTextChanged(Editable s) {
-                handleDeletedMessageView(tv);
-                handleTikTokTimestamp(tv);
+                    handleTikTokTimestamp(tv);
             }
         });
     }
@@ -674,114 +657,13 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
             if (!hasRecalledAncestor(row)) {
                 row.setAlpha(0.40f);
             }
-            setRecalledBlockTree(row, true);
             syncRecalledBadge(row, true);
-            if (!Boolean.TRUE.equals(row.getTag(TAG_RECALLED_WATCH))) {
-                row.setTag(TAG_RECALLED_WATCH, Boolean.TRUE);
-                row.getViewTreeObserver().addOnPreDrawListener(() -> {
-                    if (Boolean.TRUE.equals(row.getTag(TAG_RECALLED_ROW))) {
-                        if (!hasRecalledAncestor(row) && Math.abs(row.getAlpha() - 0.40f) > 0.02f) {
-                            row.setAlpha(0.40f);
-                        }
-                        setRecalledBlockTree(row, true);
-                        syncRecalledBadge(row, true);
-                    }
-                    return true;
-                });
-            }
         } else {
             if (Boolean.TRUE.equals(row.getTag(TAG_RECALLED_ROW))) {
                 row.setTag(TAG_RECALLED_ROW, Boolean.FALSE);
                 row.setAlpha(1.0f);
-                setRecalledBlockTree(row, false);
             }
             syncRecalledBadge(row, false);
-        }
-    }
-
-    private static void setRecalledBlockTree(View v, boolean block) {
-        if (v == null) return;
-        setRecalledBlock(v, block);
-        if (v instanceof ViewGroup) {
-            ViewGroup vg = (ViewGroup) v;
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                View child = vg.getChildAt(i);
-                if (child != null) setRecalledBlockTree(child, block);
-            }
-        }
-    }
-
-    private void handleDeletedMessageView(TextView tv) {
-        if (tv instanceof android.widget.EditText) return;
-        CharSequence txt = tv.getText();
-        boolean isDeleted = txt != null && txt.toString().contains("(удалено)");
-        if (isDeleted) {
-            tv.setTag(TAG_RECALLED_DIM, Boolean.TRUE);
-            tv.setAlpha(0.45f);
-            setRecalledBlock(tv, true);
-            android.view.ViewParent p = tv.getParent();
-            for (int depth = 0; depth < 5 && p instanceof View; depth++) {
-                View pv = (View) p;
-                String pn = pv.getClass().getName();
-                if (pv.getId() == android.R.id.content || pn.contains("RecyclerView") || pn.contains("PowerList")) {
-                    break;
-                }
-                if (depth <= 3) {
-                    pv.setTag(TAG_RECALLED_ROW, Boolean.TRUE);
-                    pv.setAlpha(0.45f);
-                }
-                setRecalledBlock(pv, true);
-                p = pv.getParent();
-            }
-        } else if (Boolean.TRUE.equals(tv.getTag(TAG_RECALLED_DIM))) {
-            tv.setTag(TAG_RECALLED_DIM, null);
-            tv.setAlpha(1f);
-            setRecalledBlock(tv, false);
-            android.view.ViewParent p = tv.getParent();
-            for (int depth = 0; depth < 5 && p instanceof View; depth++) {
-                View pv = (View) p;
-                if (Boolean.TRUE.equals(pv.getTag(TAG_RECALLED_ROW))) {
-                    pv.setTag(TAG_RECALLED_ROW, Boolean.FALSE);
-                    pv.setAlpha(1f);
-                }
-                setRecalledBlock(pv, false);
-                p = pv.getParent();
-            }
-        }
-    }
-
-    private static void setRecalledBlock(View target, boolean block) {
-        if (target == null) return;
-        if (block) {
-            if (target.getTag(TAG_RECALLED_ORIG_FLAGS) == null) {
-                int flags = (target.isClickable() ? 1 : 0) | (target.isLongClickable() ? 2 : 0);
-                target.setTag(TAG_RECALLED_ORIG_FLAGS, flags);
-            }
-            target.setTag(TAG_RECALLED_DIM, Boolean.TRUE);
-            if (target.isLongClickable()) {
-                target.setLongClickable(false);
-                target.setOnLongClickListener(v -> true);
-                target.setLongClickable(false);
-            }
-            if (!Boolean.TRUE.equals(target.getTag(TAG_RECALLED_GUARD))) {
-                target.setTag(TAG_RECALLED_GUARD, Boolean.TRUE);
-                target.setOnTouchListener((v, ev) -> {
-                    if (Boolean.TRUE.equals(v.getTag(TAG_RECALLED_DIM))) {
-                        v.cancelLongPress();
-                        return false;
-                    }
-                    return false;
-                });
-            }
-        } else if (Boolean.TRUE.equals(target.getTag(TAG_RECALLED_DIM))) {
-            Object origObj = target.getTag(TAG_RECALLED_ORIG_FLAGS);
-            if (origObj instanceof Integer) {
-                int flags = (Integer) origObj;
-                target.setClickable((flags & 1) != 0);
-                target.setLongClickable((flags & 2) != 0);
-                target.setTag(TAG_RECALLED_ORIG_FLAGS, null);
-            }
-            target.setTag(TAG_RECALLED_DIM, null);
         }
     }
 
@@ -972,15 +854,15 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
                     holdingRecalled = true;
                     recalledDownX = ev.getRawX();
                     recalledDownY = ev.getRawY();
-                    final MotionEvent cancelTemplate = MotionEvent.obtain(ev);
-                    cancelTemplate.setAction(MotionEvent.ACTION_CANCEL);
+                    long downTime = ev.getDownTime();
                     recalledCancelTask = () -> {
                         if (holdingRecalled) {
                             holdingRecalled = false;
                             recalledLongCanceled = true;
-                            try { orig.dispatchTouchEvent(cancelTemplate); } catch (Throwable ignored) {}
+                            MotionEvent cancel = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(),
+                                    MotionEvent.ACTION_CANCEL, recalledDownX, recalledDownY, 0);
+                            try { orig.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
                         }
-                        cancelTemplate.recycle();
                     };
                     MAIN.postDelayed(recalledCancelTask, 210L);
                 } else {
@@ -993,6 +875,14 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
                             || Math.abs(ev.getRawY() - recalledDownY) > touchSlop) {
                         cancelRecalledTimer();
                         holdingRecalled = false;
+                        if (ev.getRawX() - recalledDownX > touchSlop
+                                && Math.abs(ev.getRawY() - recalledDownY) < ev.getRawX() - recalledDownX) {
+                            recalledLongCanceled = true;
+                            MotionEvent cancel = MotionEvent.obtain(ev);
+                            cancel.setAction(MotionEvent.ACTION_CANCEL);
+                            try { orig.dispatchTouchEvent(cancel); } finally { cancel.recycle(); }
+                            return Boolean.TRUE;
+                        }
                     }
                 } else if (recalledLongCanceled) {
                     return Boolean.TRUE;
@@ -1026,8 +916,7 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
                 || rawY < loc[1] || rawY > loc[1] + v.getHeight()) {
             return false;
         }
-        if (Boolean.TRUE.equals(v.getTag(TAG_RECALLED_ROW))
-                || Boolean.TRUE.equals(v.getTag(TAG_RECALLED_DIM))) {
+        if (Boolean.TRUE.equals(v.getTag(TAG_RECALLED_ROW))) {
             return true;
         }
         if (v instanceof ViewGroup) {
@@ -1104,7 +993,8 @@ public final class SettingsInjector implements Application.ActivityLifecycleCall
                 if (draggingBar) {
                     draggingBar = false;
                     trackingBar = false;
-                    int targetIdx = nearestNonPublishTab(vg, rawX - barL, mh, cellW, count);
+                    int targetIdx = act == MotionEvent.ACTION_CANCEL ? Math.max(0, glassTab.getActiveIndex())
+                            : nearestNonPublishTab(vg, rawX - barL, mh, cellW, count);
                     glassTab.animateToTab(targetIdx);
                     if (act == MotionEvent.ACTION_UP) {
                         manualTabIdx = targetIdx;
