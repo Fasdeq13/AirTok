@@ -1,0 +1,20 @@
+[package]
+name = "airtok-patcher"
+version = "0.2.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+crc32fast = "1"
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+memchr = "2"
+rayon = "1"
+regex = "1"
+tempfile = "3"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
